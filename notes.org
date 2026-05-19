@@ -1,0 +1,64 @@
+* Notes
+
+** Scope and progress
+
+size of werelate as of <2025-09-07 Sun>
+
+Person pages 3182826
+
+Family pages 1194651
+
+#+begin_src elisp
+(* 100 (/ 223962.0 (+ 3182826 1194651)))
+#+end_src
+
+#+RESULTS:
+: 5.1162347626269655
+
+** API
+*** Special:Recentchanges
+
+feed = rss
+
+limit = n  (max ~5000?)
+
+days = n   (max 7?)
+
+*** Page history
+
+https://www.werelate.org/w/index.php?title=NAME&action=history&feed=rss
+
+seems to be limited to 10 entries... hardwired!
+
+$items = $this->fetchRevisions(10, 0, PageHistory::DIR_NEXT);
+
+will have to get it by html scraping
+
+*** Special:Allpages
+
+need to crawl html, page by page
+
+** requests -> session
+
+I had been using a fresh request each time... but profiling showed most time spent
+
+in SSL connection setup.  Change to session.
+
+before
+
+Counts:  {'fetchrss': 342, 'fetchraw': 1366}
+
+real    15m44.676s
+
+after
+
+Counts:  {'fetchrss': 343, 'fetchraw': 1368}
+
+real    6m30.586s
+
+** Connectivity
+
+add column to relation table, cluster number
+
+ 
+
