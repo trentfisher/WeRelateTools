@@ -12,17 +12,74 @@ import time
 import random
 from bs4 import BeautifulSoup
 import urllib
+import os
+import netrc
+from urllib.parse import urlparse
 
 dbfile="wr.db"
 werelateurl = "https://www.werelate.org"
+loginurl = werelateurl+"/w/index.php?title=Special:Userlogin&action=submitlogin&type=login"
 rssurl = werelateurl+"/wiki/Special:Recentchanges?feed=rss&limit=5000&days=7"
 allpersonurl = werelateurl+"/w/index.php?title=Special%3AAllpages&namespace=108&from="
 allfamilyurl = werelateurl+"/w/index.php?title=Special%3AAllpages&namespace=110&from="
 count = {'fetchrss':0, 'fetchraw':0, 'fetchhist':0}
 
 # set up a persistent connection
-wrsession = requests.Session()
-wrsession.headers.update({'Connection': 'keep-alive'})
+def get_wrsession() -> requests.Session:
+    # Load credentials from .netrc
+    netrc_path = os.getenv("NETRC") or os.path.expanduser("~/.netrc")
+    if not os.path.isfile(netrc_path):
+        raise FileNotFoundError(f".netrc file not found at '{netrc_path}'")
+
+    try:
+        auths = netrc.netrc(netrc_path)
+    except Exception as exc:
+        raise RuntimeError(f"Failed to parse .netrc: {exc}")
+
+    host = urlparse(loginurl).hostname
+    if host is None:
+        raise ValueError(f"Cannot extract host from URL '{loginurl}'")
+
+    try:
+        login, _, password = auths.authenticators(host)
+    except TypeError:
+        raise KeyError(
+            f"No .netrc entry for host '{host}'. "
+            f"Add to {netrc_path}:\n"
+            f"machine {host}\n"
+            f"  login   YOUR_USERNAME\n"
+            f"  password YOUR_PASSWORD"
+        )
+    if not (login and password):
+        raise ValueError(f"Incomplete credentials for host '{host}' in .netrc")
+
+    # Start a requests.Session and obtain a login token
+    sess = requests.Session()
+
+    login_payload = {
+#        "action": "login",
+        "wpName": login,
+        "wpPassword": password,
+        "wpRemember": 1,
+        "wpLoginattempt": "Sign+in",
+#        "lgtoken": login_token,
+#        "format": "json",
+    }
+    r = sess.post(loginurl, data=login_payload)
+    r.raise_for_status()
+    login_info = r.json().get("login", {})
+    result = login_info.get("result")
+    if result != "Success":
+        raise RuntimeError(f"MediaWiki login failed – result: {result}")
+
+    sess.headers.update({'Connection': 'keep-alive'})
+    # --------------------------------------------------------------
+    # Return the authenticated session
+    # --------------------------------------------------------------
+    return sess
+
+wrsession = get_wrsession();
+#wrsession.headers.update({'Connection': 'keep-alive'})
 
 #------------------------------------------------------------------------
 def getrss(url):
