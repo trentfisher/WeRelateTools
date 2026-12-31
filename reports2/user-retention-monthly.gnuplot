@@ -9,8 +9,10 @@ set format x "%Y"
 set y2tics
 set ytics nomirror
 set xtics nomirror
-set ylabel "percent"
+set ylabel "percent after one year"
 set y2label "new users"
+set yrange [0:40]
+set y2range [0:200]
 
 set title "User Retention (one year after first edit)"
 plot \

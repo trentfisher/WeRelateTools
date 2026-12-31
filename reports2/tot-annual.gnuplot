@@ -18,4 +18,4 @@ plot \
  'tot-edits-annual.tsv' skip 1 using 1:2 with lines linewidth 2 title "edits", \
  'tot-edits-annual.tsv' skip 1 using 1:3 with lines linewidth 2 title "active users", \
  'tot-new-annual.tsv'   skip 1 using 1:3 with lines linewidth 2 title "new pages", \
- 'tot-new-annual.tsv'  skip 1 using 1:2 with lines linewidth 2 title "total pages" axes x1y2
+ 'tot-new-annual.tsv'   skip 1 using 1:2 with lines linewidth 2 title "total pages" axes x1y2
